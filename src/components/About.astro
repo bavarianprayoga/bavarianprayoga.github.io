@@ -6,18 +6,32 @@ import AsciiDivider from './AsciiDivider.astro';
     <section aria-labelledby="about-heading">
         <h2 id="about-heading">About me</h2>
         <p>
-            Computer Science undergraduate at BINUS University with an interest in cybersecurity, artificial intelligence, and backend development.
-            I enjoy building secure and practical systems, especially solutions that combine AI with modern security approaches.
-            Constantly exploring new technologies and improving my skills through projects and hands-on experience.
+            I'm a Computer Science student at BINUS University, and I mostly build backends.
+            I'm most interested in security and AI, especially where the two meet.
+            I also like optimizing things. SPEEEDDD and LEAAAANNNN.
         </p>
     </section>
     <AsciiDivider />
-    <section aria-labelledby="now-heading">
-        <h2 id="now-heading">What I'm up to</h2>
+    <section class="work" aria-labelledby="work-heading">
+        <h2 id="work-heading">Work</h2>
+        <p><strong>System Engineer Intern - Plaza Toyota</strong></p>
         <p>
-            Currently on an internship at Plaza Toyota as a System Engineer, working on backend and managing Omnichannel integration using Copilot Agent
-            service for Plaza customers.
+            I build backend services for Toyota, MINI/BMW, and Subaru: AI-powered WhatsApp conversations, service booking, sales and delivery workflows, and workshop reporting.
+            I also manage the Omnichannel integration for Plaza customers, using Copilot Agent.
         </p>
+        <p><em>TypeScript · Node.js · SQL Server · Microsoft Dataverse</em></p>
+    </section>
+    <AsciiDivider />
+    <section aria-labelledby="projects-heading">
+        <h2 id="projects-heading">My projects</h2>
+        <dl class="projects">
+            <dt><a href="https://github.com/bavarianprayoga/tikum" target="_blank" rel="noopener noreferrer">Tikum</a></dt>
+            <dd>An Android app for finding people to join shared activities. Thesis project, team of three, still in progress. I build the backend: the API, the database, and the rules for who can see what.</dd>
+            <dt><a href="https://github.com/bavarianprayoga/serene-tv" target="_blank" rel="noopener noreferrer">Serene TV</a></dt>
+            <dd>A home screen for Android TV. I rebuilt the CleanFrame design, which runs in a WebView, with plain Android views. On a 2 GB TV, memory after a reboot is about 22 MiB. The WebView version used about 150.</dd>
+            <dt><a href="https://github.com/bavarianprayoga/landscapecolorizer" target="_blank" rel="noopener noreferrer">Landscape Colorizer</a></dt>
+            <dd>Adds color to black-and-white landscape photos, using a U-Net with a ResNet-18 encoder trained on about 4,300 images.</dd>
+        </dl>
     </section>
     <AsciiDivider />
     <section aria-labelledby="portrait-heading">
@@ -26,24 +40,5 @@ import AsciiDivider from './AsciiDivider.astro';
             <img src="/shadowsmoke.jpg" alt="orang ganteng" width="250" height="250" loading="lazy" />
             <figcaption>Pretty much</figcaption>
         </figure>
-    </section>
-    <AsciiDivider />
-    <section class="work" aria-labelledby="work-heading">
-        <h2 id="work-heading">Work</h2>
-        <p><strong>System Engineer Intern - Plaza Toyota</strong></p>
-        <p>
-            Developed backend services for Toyota, MINI/BMW, and Subaru. Covering AI-powered WhatsApp conversations, service booking, sales and delivery workflows, and workshop reporting.
-        </p>
-        <p><em>TypeScript · Node.js · SQL Server · Microsoft Dataverse</em></p>
-    </section>
-    <AsciiDivider />
-    <section aria-labelledby="projects-heading">
-        <h2 id="projects-heading">My projects</h2>
-        <dl class="projects">
-            <dt><a href="https://github.com/bavarianprayoga/currencyforecast" target="_blank" rel="noopener noreferrer">Currency Forecaster</a></dt>
-            <dd>An application that forecasts the directional movement of a currency over the next n days using LightGBM, predicting whether it will trend upward or downward.</dd>
-            <dt><a href="https://github.com/bavarianprayoga/landscapecolorizer" target="_blank" rel="noopener noreferrer">Landscape Colorizer</a></dt>
-            <dd>A landscape image colorization application that converts black-and-white scenery into color using a hybrid architecture combining ResNet-18, U-Net, and skip connections.</dd>
-        </dl>
     </section>
 </div>
