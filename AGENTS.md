@@ -14,3 +14,9 @@ Keep code straightforward and readable. Avoid defensive programming “just in c
 - Prefer clear control flow and cohesive functions; don't hide check-heavy code behind layers of tiny helpers.
 
 cut the bullshit
+
+## Subagents
+
+Work directly by default. Hand a subagent a sizeable piece that can run on its own: an independent module, a wide search, or a change that needs its own worktree.
+
+When you do, use `model: opus` with `effort: medium` for tasks that need more thinking, raised to `effort: high` for migrations, auth, concurrency and hard bugs. `model: sonnet` with `effort: medium` for routine easy tasks.
