@@ -28,18 +28,14 @@ const description = 'Bavarian Prayoga is a Computer Science student at BINUS Uni
         <script is:inline>
             (function() {
                 let theme = 'dark';
-                let side = 'left';
                 try {
-                    const savedSide = localStorage.getItem('portfolio-side');
-                    if (savedSide === 'right') side = 'right';
                     const saved = localStorage.getItem('theme');
                     if (saved === 'light' || saved === 'dark') theme = saved;
                     else if (window.matchMedia('(prefers-color-scheme: light)').matches) theme = 'light';
                 } catch {
-                    // Default to cool text and the left layout without storage.
+                    // Default to cool text without storage.
                 }
                 document.documentElement.setAttribute('data-theme', theme);
-                document.documentElement.setAttribute('data-content-side', side);
             })();
         </script>
     </head>

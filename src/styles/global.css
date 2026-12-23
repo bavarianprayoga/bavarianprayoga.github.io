@@ -193,8 +193,7 @@
     z-index: 2;
 }
 
-/* Backdrop only: content is fully opaque at rest and remains selectable.
-   Two mirrored layers allow a short dissolve without moving the scenery. */
+/* Backdrop only: content is fully opaque and remains selectable. */
 .content-backdrop {
     position: fixed;
     inset: 0;
@@ -202,7 +201,7 @@
     pointer-events: none;
 }
 
-.content-backdrop::before, .content-backdrop::after {
+.content-backdrop::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -217,11 +216,6 @@
         rgb(0 0 0 / 3%) calc(var(--panel-width) + var(--backdrop-feather) * 0.875),
         transparent calc(var(--panel-width) + var(--backdrop-feather))
     );
-}
-
-.content-backdrop::after {
-    opacity: 0;
-    transform: scaleX(-1);
 }
 
 /* A shorter feathered edge local to the reading area. The floating
@@ -509,74 +503,6 @@ ascii-art > pre, .ascii-decoration {
 
 .projects dd + dt {
     margin-top: 1.75rem;
-}
-
-/* Mirror desktop placement/alignment, not the characters or the landscape.
-   Reuse the nodes to preserve focus, scrolling and scene state. */
-@media (min-width: 1024px) {
-    /* Moving fixed controls must not pan the page or create a second scroller.
-       Clip forbids programmatic viewport scrolling as well as visible tracks. */
-    html {
-        overflow: clip;
-    }
-
-    [data-content-side="right"] .portfolio-pane {
-        margin-left: calc(100vw - var(--panel-width));
-        text-align: right;
-    }
-
-    [data-content-side="right"] .portfolio-copy,
-    [data-content-side="right"] .portrait img {
-        margin-left: auto;
-    }
-
-    [data-content-side="right"] .contact-links {
-        justify-content: flex-end;
-    }
-
-    [data-content-side="right"] .portfolio-controls {
-        left: var(--controls-left);
-        right: auto;
-    }
-
-    /* No/failed JS still puts the reference on the outside. With JS, real DOM
-       ordering supplies the same visual order and matching native Tab order. */
-    [data-content-side="right"] .portfolio-controls:not([data-order]),
-    [data-content-side="right"] .portfolio-controls:not([data-order]) .landscape-credit {
-        flex-direction: row-reverse;
-    }
-
-    [data-content-side="right"] .content-backdrop::before {
-        opacity: 0;
-    }
-
-    [data-content-side="right"] .content-backdrop::after {
-        opacity: 1;
-    }
-
-    [data-content-side="right"] .content-edge-fade::before {
-        left: auto;
-        right: 0;
-        transform: scaleX(-1);
-    }
-
-    [data-content-side="right"] .skip-link {
-        left: auto;
-        right: 0.75rem;
-    }
-}
-
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-    [data-side-switching] .portfolio-pane,
-    [data-side-switching] .portfolio-controls,
-    [data-side-switching] .content-edge-fade {
-        will-change: transform;
-    }
-
-    [data-side-switching] .content-backdrop::before,
-    [data-side-switching] .content-backdrop::after {
-        transition: opacity 180ms ease-in-out;
-    }
 }
 
 /* A single normal document scrollbar on touch/narrow layouts. The scenery and

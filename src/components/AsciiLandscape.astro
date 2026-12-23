@@ -120,7 +120,6 @@ const still = alpineDawn()(0);
             Math.round(x * snapshot.width / (columns * tileSize)));
         const yEdges = Array.from({ length: rows * tileSize + 1 }, (_, y) =>
             Math.round(y * snapshot.height / (rows * tileSize)));
-        const fromRight = document.documentElement.dataset.contentSide === 'right';
         const duration = flood ? 2400 : 1600;
         const tiles = Array.from({ length: columns * rows }, (_, index) => {
             const column = (index % columns) * tileSize;
@@ -139,7 +138,7 @@ const still = alpineDawn()(0);
                 // preserving the dark beat and total 1.6-second duration.
                 concealAt: Math.random() * (550 - burstDuration),
                 revealAt: flood
-                    ? 500 + (fromRight ? 1 - spread : spread) * 1300 + Math.random() * 300
+                    ? 500 + spread * 1300 + Math.random() * 300
                     : 650 + Math.random() * (850 - burstDuration),
                 concealed: flood ? characterOrder.length : 0,
                 revealed: 0,
@@ -205,8 +204,7 @@ const still = alpineDawn()(0);
         const cols = 160;
         const rows = 40;
         const stage = scene?.clientWidth ?? window.innerWidth;
-        const free = !window.matchMedia('(min-width: 1024px)').matches ? 0.5
-            : document.documentElement.dataset.contentSide === 'right' ? 0.28 : 0.72;
+        const free = window.matchMedia('(min-width: 1024px)').matches ? 0.72 : 0.5;
         const center = cols / 2 + (free - 0.5) * window.innerWidth * cols / stage;
         const left = ' '.repeat(Math.round(center - meta.cols / 2));
         const top = Math.floor((rows - meta.rows) / 2);

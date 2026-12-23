@@ -50,36 +50,20 @@ The preview server serves the built static site; rebuild after changing sources.
   use normal page scrolling. Scrollbar tracks are hidden without disabling
   scrolling. A separate black backdrop stays translucent (70% on desktop),
   easing across 20vw beyond the reading pane before becoming transparent at
-  55% across the viewport from its content-side edge. This shorter transition
+  55% across the viewport from the left edge. This shorter transition
   leaves more scenery unobscured, without narrowing the reading pane or its
   unchanged bottom fade.
-  The desktop `[swap]` button mirrors the composition: content, backing and
-  reading fade switch left/right while the controls move to the opposite edge.
-  Right-side text, contacts, separators and portrait/caption align to the right;
-  swapping back restores left alignment, without reversing any characters.
-  The control row and its credit group reverse on the left so `ascii.rest`
-  stays in the outer corner, with native Tab order following the visible row.
-  Content and controls slide off their current viewport edges (240ms), relocate
-  while fully outside, then slide back in from the opposite edges (320ms).
-  They stay opaque, with no cross-screen sweep or bounce; the reading feather
-  follows the content, while the backing crossfades without moving the scenery.
-  Scroll position, focus, scene and pause state are preserved, including rapid
-  reversals. Resizing settles the new layout; reduced motion switches instantly.
-  The side is remembered locally and restored before the initial paint. On
-  narrow screens the button is hidden, content stays full-width and controls
-  stay bottom-right; the desktop preference remains saved.
 - All portfolio text and destinations remain semantic HTML. The background is
   decorative, inert and pointer-transparent. A server-rendered first frame and
   font fallback keep the page usable without JavaScript.
 - `[tone: cool]` and `[freeze]` / `[resume]` join the scene dropdown and credit
-  in one fixed bottom-edge line, with `[swap]` on desktop. The row mirrors when
-  it moves left, keeping the source link nearest the viewport corner.
+  in one fixed bottom-edge line, keeping the source link nearest the viewport corner.
   All use the original
   Ioskeley Mono size; there is no panel, border or button box. The scene name
   takes only the space it needs, contracting on narrow screens instead of
   wrapping the row. The opened native list retains the full names.
   The reading pane has a short, feathered bottom fade (80–112px on desktop),
-  confined to the content side. The floating controls keep only their original
+  confined to the text side. The floating controls keep only their original
   diffuse shadow, with no extra mask or fade behind them. The reading fade has
   no tall black shelf and does not intercept clicks or scrolling.
   Content reserves the reading fade's full height; narrow screens also account
