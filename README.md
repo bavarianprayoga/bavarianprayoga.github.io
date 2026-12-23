@@ -80,7 +80,7 @@ The preview server serves the built static site; rebuild after changing sources.
   over 650ms (and back again), including links, separators and text controls.
   Both use light text on the same dark backing, with no scenery-obscuring ripple.
   Saved tones render directly on load; reduced-motion tone changes are instant.
-- ASCII Rest's dividers piece generates the in-panel ornament. Only row 11 of its
+- ASCII Rest's dividers piece generates the in-panel ornament. Only row 9 of its
   sample sheet is used, not the entire demonstration output. Its text receives
   an explicit Ioskeley Mono font override.
 
