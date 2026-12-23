@@ -15,7 +15,13 @@ const still = alpineDawn()(0);
 </div>
 
 <script>
-    import { isPiece, load } from 'ascii.rest';
+    import { isPiece, load, mount, type Options, type Piece, type PieceName } from 'ascii.rest';
+
+    // Small pieces that take over the landscape while a project link is hovered.
+    const projectScenes: Record<string, { piece: PieceName; options?: Options }> = {
+        tikum: { piece: 'radar', options: { range: 5, unit: 'km' } },
+        'serene-tv': { piece: 'tv-static' },
+    };
 
     const scene = document.querySelector('ascii-art.landscape-live');
     const toggle = document.getElementById('scene-toggle');
@@ -36,6 +42,10 @@ const still = alpineDawn()(0);
     let previousFrame: HTMLCanvasElement | undefined;
     let frozenFrame: HTMLCanvasElement | undefined;
     let paintFrame: number | undefined;
+    let hoverCanvas: HTMLCanvasElement | undefined;
+    let stopHover: (() => void) | undefined;
+    let hoverTimer: number | undefined;
+    let hoverRequest = 0;
 
     function clearPreviousFrame() {
         if (paintFrame !== undefined) cancelAnimationFrame(paintFrame);
@@ -63,7 +73,7 @@ const still = alpineDawn()(0);
     }
 
     function capturePreviousFrame() {
-        const canvas = frozenFrame ?? scene?.querySelector('canvas');
+        const canvas = hoverCanvas ?? frozenFrame ?? scene?.querySelector('canvas');
         if (!canvas?.width || reducedMotion.matches) {
             clearPreviousFrame();
             return;
@@ -85,7 +95,9 @@ const still = alpineDawn()(0);
         previousFrame = snapshot;
     }
 
-    function paintPixels(snapshot: HTMLCanvasElement) {
+    // `flood` skips the dark beat: the snapshot stays whole, then the live scene
+    // spreads across it from the text side.
+    function paintPixels(snapshot: HTMLCanvasElement, { speed = 1, flood = false } = {}) {
         const context = snapshot.getContext('2d');
         if (!context) {
             clearPreviousFrame();
@@ -108,8 +120,11 @@ const still = alpineDawn()(0);
             Math.round(x * snapshot.width / (columns * tileSize)));
         const yEdges = Array.from({ length: rows * tileSize + 1 }, (_, y) =>
             Math.round(y * snapshot.height / (rows * tileSize)));
+        const fromRight = document.documentElement.dataset.contentSide === 'right';
+        const duration = flood ? 2400 : 1600;
         const tiles = Array.from({ length: columns * rows }, (_, index) => {
             const column = (index % columns) * tileSize;
+            const spread = (index % columns) / (columns - 1);
             const row = Math.floor(index / columns) * tileSize;
             const left = xEdges[column];
             const top = yEdges[row];
@@ -123,8 +138,10 @@ const still = alpineDawn()(0);
                 // Finish concealing by 550ms and revealing by 1500ms,
                 // preserving the dark beat and total 1.6-second duration.
                 concealAt: Math.random() * (550 - burstDuration),
-                revealAt: 650 + Math.random() * (850 - burstDuration),
-                concealed: 0,
+                revealAt: flood
+                    ? 500 + (fromRight ? 1 - spread : spread) * 1300 + Math.random() * 300
+                    : 650 + Math.random() * (850 - burstDuration),
+                concealed: flood ? characterOrder.length : 0,
                 revealed: 0,
             };
         });
@@ -137,7 +154,7 @@ const still = alpineDawn()(0);
             // another callback. Start the burst when this callback runs.
             const now = performance.now();
             started ??= now;
-            const elapsed = now - started;
+            const elapsed = (now - started) * speed;
             for (const tile of tiles) {
                 if (tile.revealed === characterOrder.length) continue;
                 if (elapsed >= tile.revealAt) {
@@ -175,12 +192,92 @@ const still = alpineDawn()(0);
                     context.fillRect(xEdges[x], yEdges[y], xEdges[x + 1] - xEdges[x], yEdges[y + 1] - yEdges[y]);
                 }
             }
-            if (elapsed < 1600) paintFrame = requestAnimationFrame(paint);
+            if (elapsed < duration) paintFrame = requestAnimationFrame(paint);
             else clearPreviousFrame();
         };
 
         paintFrame = requestAnimationFrame(paint);
     }
+
+    // Pad a small piece out to the 2:1 stage, centered in the half that the
+    // text leaves free, so it dissolves in and out like a full scene.
+    function fitToStage({ default: make, meta }: Piece): Piece {
+        const cols = 160;
+        const rows = 40;
+        const stage = scene?.clientWidth ?? window.innerWidth;
+        const free = !window.matchMedia('(min-width: 1024px)').matches ? 0.5
+            : document.documentElement.dataset.contentSide === 'right' ? 0.28 : 0.72;
+        const center = cols / 2 + (free - 0.5) * window.innerWidth * cols / stage;
+        const left = ' '.repeat(Math.round(center - meta.cols / 2));
+        const top = Math.floor((rows - meta.rows) / 2);
+        return {
+            meta: { ...meta, cols, rows, ground: '#090c18' },
+            default: (options) => {
+                const frame = make(options);
+                return (t, env) => {
+                    const lines = frame(t, env).split('\n');
+                    return Array.from({ length: rows }, (_, y) => (left + (lines[y - top] ?? '')).padEnd(cols)).join('\n');
+                };
+            },
+        };
+    }
+
+    function removeHoverCanvas() {
+        stopHover?.();
+        hoverCanvas?.remove();
+        hoverCanvas = undefined;
+    }
+
+    async function showProjectScene({ piece, options }: { piece: PieceName; options?: Options }) {
+        const request = ++hoverRequest;
+        const loaded = await load[piece]();
+        if (request !== hoverRequest) return;
+        capturePreviousFrame();
+        removeHoverCanvas();
+        hoverCanvas = document.createElement('canvas');
+        hoverCanvas.className = 'landscape-hover';
+        scene?.after(hoverCanvas);
+        stopHover = mount(hoverCanvas, fitToStage(loaded), options);
+        // Rest the covered scene; it resumes where it left off.
+        scene?.classList.add('landscape-paused');
+        if (previousFrame) paintPixels(previousFrame, { speed: 2 });
+    }
+
+    function hideProjectScene() {
+        window.clearTimeout(hoverTimer);
+        hoverRequest++;
+        if (!hoverCanvas) return;
+        capturePreviousFrame();
+        removeHoverCanvas();
+        scene?.classList.toggle('landscape-paused', paused);
+        if (previousFrame) paintPixels(previousFrame, { speed: 2 });
+    }
+
+    // Landscape Colorizer: the scene stops as a black-and-white photo, then
+    // the live colors spread back over it.
+    function colorizeLandscape() {
+        capturePreviousFrame();
+        const context = previousFrame?.getContext('2d');
+        if (!previousFrame || !context) return;
+        context.globalCompositeOperation = 'saturation';
+        context.fillRect(0, 0, previousFrame.width, previousFrame.height);
+        context.globalCompositeOperation = 'source-over';
+        previousFrame.animate({ opacity: [0, 1] }, 200);
+        paintPixels(previousFrame, { flood: true });
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-landscape]').forEach((link) => {
+        link.addEventListener('pointerenter', (event) => {
+            if (event.pointerType === 'touch' || paused || reducedMotion.matches) return;
+            // Ignore a mouse that is only passing over the link.
+            hoverTimer = window.setTimeout(() => {
+                const projectScene = projectScenes[link.dataset.landscape ?? ''];
+                if (projectScene) void showProjectScene(projectScene);
+                else colorizeLandscape();
+            }, 120);
+        });
+        link.addEventListener('pointerleave', hideProjectScene);
+    });
 
     // mount() paints the first frame synchronously before this notification.
     // Keep the outgoing image fully visible until that new canvas is ready.
@@ -262,7 +359,7 @@ const still = alpineDawn()(0);
             // fails. Only the latest choice wins when requests overlap.
             await load[name]();
             if (request !== sceneRequest) return;
-            if (automatic && (rotation !== rotationRequest || paused || document.hidden || selectedScene !== 'random')) return;
+            if (automatic && (rotation !== rotationRequest || paused || hoverCanvas || document.hidden || selectedScene !== 'random')) return;
             capturePreviousFrame();
             currentScene = name;
             scene?.setAttribute('piece', name);
