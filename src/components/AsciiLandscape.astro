@@ -312,6 +312,12 @@ const still = alpineDawn()(0);
         }
     }
 
+    function sceneForNow() {
+        const hour = new Date().getHours();
+        if (hour >= 19 || hour < 5) return 'desert-night';
+        return hour >= 16 ? 'ocean-sunset' : 'alpine-dawn';
+    }
+
     function randomScene() {
         const candidates = sceneNames.filter((name) => name !== currentScene);
         return candidates[Math.floor(Math.random() * candidates.length)] ?? currentScene;
@@ -409,14 +415,20 @@ const still = alpineDawn()(0);
                 if (caption) caption.hidden = true;
                 updateCaption();
                 choice.addEventListener('change', () => selectScene(choice.value));
+                let saved: string | null = null;
                 try {
-                    const saved = localStorage.getItem('portfolio-scene');
-                    if (saved && Array.from(choice.options).some((option) => option.value === saved)) {
-                        choice.value = saved;
-                        selectScene(saved);
-                    }
+                    saved = localStorage.getItem('portfolio-scene');
                 } catch {
-                    // Keep Alpine Dawn when preferences cannot be read.
+                    // Follow the clock when preferences cannot be read.
+                }
+                if (saved && Array.from(choice.options).some((option) => option.value === saved)) {
+                    choice.value = saved;
+                    selectScene(saved);
+                } else {
+                    // Follow the visitor's clock, without saving it as their choice.
+                    selectedScene = choice.value = sceneForNow();
+                    updateCaption();
+                    void changeScene(selectedScene);
                 }
             }
         });
