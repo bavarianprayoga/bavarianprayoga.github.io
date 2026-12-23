@@ -3,6 +3,7 @@ Direct implementation, skip specs and plans
 - Do no exhaustive tests nor verifications
 - Don't create new files unless explicitly told to
 - Use FFF, codegraph, and codedb for exploration
+- Use `ast-grep` (never `sg`) for structural pattern search and mechanical multi-file rewrites.
 
 Keep code straightforward and readable. Avoid defensive programming “just in case.”
 
