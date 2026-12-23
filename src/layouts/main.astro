@@ -2,6 +2,8 @@
 import '../styles/global.css';
 import AsciiLandscape from '../components/AsciiLandscape.astro';
 import DisplayControls from '../components/DisplayControls.astro';
+
+const description = 'Bavarian Prayoga is a Computer Science student at BINUS University who mostly builds backends and likes security, AI, and fast, lean software.';
 ---
 
 <html lang="en">
@@ -12,7 +14,16 @@ import DisplayControls from '../components/DisplayControls.astro';
         <link rel="icon" href="/bp-dark.png" />
         <link rel="preload" href="/fonts/ioskeley-mono/IoskeleyMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
         <meta name="generator" content={Astro.generator} />
-        <meta name="description" content="Bavarian Prayoga is a Computer Science student at BINUS University who mostly builds backends and likes security, AI, and fast, lean software." />
+        <meta name="description" content={description} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={Astro.site} />
+        <meta property="og:title" content="Bavarian Prayoga" />
+        <meta property="og:description" content={description} />
+        <meta property="og:image" content={new URL('/og.png', Astro.site)} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Bavarian Prayoga. Backend, security, AI. An ASCII mountain sunrise over a lake." />
+        <meta name="twitter:card" content="summary_large_image" />
         <title>Bavarian Prayoga</title>
         <script is:inline>
             (function() {
