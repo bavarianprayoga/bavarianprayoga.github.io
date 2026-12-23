@@ -56,9 +56,7 @@ const sceneGroups = [
 </aside>
 
 <script>
-    const controls = document.getElementById('display-controls');
     const toggle = document.getElementById('theme-toggle');
-    const feedback = document.getElementById('scene-feedback');
 
     function updateTone() {
         const warm = document.documentElement.getAttribute('data-theme') === 'light';
@@ -80,21 +78,5 @@ const sceneGroups = [
     });
 
     updateTone();
-    if (controls && toggle) {
-        toggle.hidden = false;
-        controls.hidden = false;
-        // Leave a small gap above the row for the final content/focused links.
-        // Feedback sits above it, rather than pushing controls onto a new line.
-        const reserveSpace = () => {
-            const feedbackHeight = feedback?.getBoundingClientRect().height ?? 0;
-            const box = controls.getBoundingClientRect();
-            const height = box.height + feedbackHeight + (feedbackHeight ? 6 : 0);
-            document.documentElement.style.setProperty('--controls-clearance',
-                `calc(${height}px + var(--controls-bottom) + 1.5rem)`);
-        };
-        reserveSpace();
-        const size = new ResizeObserver(reserveSpace);
-        size.observe(controls);
-        if (feedback) size.observe(feedback);
-    }
+    if (toggle) toggle.hidden = false;
 </script>

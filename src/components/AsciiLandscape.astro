@@ -198,8 +198,8 @@ const still = alpineDawn()(0);
         paintFrame = requestAnimationFrame(paint);
     }
 
-    // Pad a small piece out to the 2:1 stage, centered in the half that the
-    // text leaves free, so it dissolves in and out like a full scene.
+    // Set a small piece on a faint dot grid the size of the 2:1 stage, centered
+    // in the half that the text leaves free, so it dissolves like a full scene.
     function fitToStage({ default: make, meta }: Piece): Piece {
         const cols = 160;
         const rows = 40;
@@ -208,13 +208,16 @@ const still = alpineDawn()(0);
         const center = cols / 2 + (free - 0.5) * window.innerWidth * cols / stage;
         const left = ' '.repeat(Math.round(center - meta.cols / 2));
         const top = Math.floor((rows - meta.rows) / 2);
+        const ink = getComputedStyle(document.documentElement).getPropertyValue('--accent-color');
         return {
-            meta: { ...meta, cols, rows, ground: '#090c18' },
+            meta: { ...meta, cols, rows, ground: '#090c18', palette: [ink, '#2b3352'] },
             default: (options) => {
                 const frame = make(options);
                 return (t, env) => {
                     const lines = frame(t, env).split('\n');
-                    return Array.from({ length: rows }, (_, y) => (left + (lines[y - top] ?? '')).padEnd(cols)).join('\n');
+                    const cells = Array.from({ length: rows }, (_, y) => (left + (lines[y - top] ?? '')).padEnd(cols));
+                    env?.color?.set(Array.from(cells.join(''), (cell) => cell === ' ' ? 1 : 0));
+                    return cells.join('\n').replaceAll(' ', '·');
                 };
             },
         };

@@ -60,8 +60,9 @@ The preview server serves the built static site; rebuild after changing sources.
   decorative, inert and pointer-transparent. A server-rendered first frame and
   font fallback keep the page usable without JavaScript.
 - `[tone: cool]` and `[freeze]` / `[resume]` join the scene dropdown and credit
-  in one fixed bottom-edge line, keeping the source link nearest the viewport corner.
-  All use the original
+  in one bottom-edge line, keeping the source link nearest the viewport corner.
+  It floats on desktop and closes the page on narrow screens, where it would
+  cover the text. All use the original
   Ioskeley Mono size; there is no panel, border or button box. The scene name
   takes only the space it needs, contracting on narrow screens instead of
   wrapping the row. The opened native list retains the full names.
@@ -69,8 +70,8 @@ The preview server serves the built static site; rebuild after changing sources.
   confined to the text side. The floating controls keep only their original
   diffuse shadow, with no extra mask or fade behind them. The reading fade has
   no tall black shelf and does not intercept clicks or scrolling.
-  Content reserves the reading fade's full height; narrow screens also account
-  for the control row so final lines and focused links remain readable.
+  Content reserves the reading fade's full height so final lines and focused
+  links remain readable. Narrow screens have no fade.
   Without JavaScript, interactive controls stay hidden and the static
   `Alpine Dawn / ascii.rest` caption remains visible.
 - Reduced-motion preferences start the scene frozen, and changes to that

@@ -28,9 +28,7 @@
     --controls-left: max(var(--controls-inset), env(safe-area-inset-left, 0px));
     --controls-right: max(var(--controls-inset), env(safe-area-inset-right, 0px));
     --controls-bottom: max(var(--controls-inset), env(safe-area-inset-bottom, 0px));
-    --controls-clearance: calc(2.75rem + var(--controls-bottom) + 1.5rem);
     --content-fade-height: clamp(5rem, 12dvh, 7rem);
-    --content-feather: clamp(1.5rem, 4dvh, 3rem);
     --reading-clearance: var(--content-fade-height);
     color-scheme: dark;
 }
@@ -182,10 +180,6 @@
     width: 100%;
     height: auto;
     pointer-events: none;
-}
-
-.landscape-hover {
-    color: var(--accent-color);
 }
 
 /* The pixel mask must stay above a frozen frame during scene changes. */
@@ -474,6 +468,10 @@ ascii-art > pre, .ascii-decoration {
     overflow-wrap: break-word;
 }
 
+.work strong {
+    font-weight: 500;
+}
+
 .work p + p {
     margin-top: 0.875rem;
 }
@@ -509,7 +507,7 @@ ascii-art > pre, .ascii-decoration {
    dark backing stay fixed, while the semantic content flows at readable width. */
 @media (max-width: 1023px) {
     :root {
-        --reading-clearance: max(var(--content-fade-height), calc(var(--controls-clearance) + var(--content-feather)));
+        --reading-clearance: 0px;
     }
 
     body {
@@ -524,7 +522,7 @@ ascii-art > pre, .ascii-decoration {
         height: auto;
         min-height: 100dvh;
         overflow: visible;
-        padding: 2.25rem clamp(1.25rem, 6vw, 3rem) max(3rem, var(--reading-clearance));
+        padding: 2.25rem clamp(1.25rem, 6vw, 3rem) 0;
     }
 
     .portfolio-copy {
@@ -535,17 +533,8 @@ ascii-art > pre, .ascii-decoration {
         background: linear-gradient(to right, rgb(0 0 0 / 76%), rgb(0 0 0 / 70%));
     }
 
-    .content-edge-fade::before {
-        width: 100%;
-        background: linear-gradient(
-            to bottom,
-            transparent 0%,
-            rgb(0 0 0 / 25%) calc((100% - var(--controls-clearance)) / 2),
-            #000 calc(100% - var(--controls-clearance)),
-            #000 100%
-        );
-        mask-image: none;
-        -webkit-mask-image: none;
+    .content-edge-fade {
+        display: none;
     }
 
     .portfolio-header h1 {
@@ -558,10 +547,18 @@ ascii-art > pre, .ascii-decoration {
         padding-block: 0.65rem;
     }
 
+    /* The controls close the page instead of floating over the text. */
     .portfolio-controls {
+        position: relative;
+        inset: auto;
         gap: 0.5rem;
+        max-width: 100%;
+        padding: 0 clamp(1.25rem, 6vw, 3rem) max(1.5rem, env(safe-area-inset-bottom, 0px));
     }
 
+    .portfolio-controls::before {
+        display: none;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
