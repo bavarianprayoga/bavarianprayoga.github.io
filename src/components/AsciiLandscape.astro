@@ -15,12 +15,64 @@ const still = alpineDawn()(0);
 </div>
 
 <script>
-    import { isPiece, load, mount, type Options, type Piece, type PieceName } from 'ascii.rest';
+    import { isPiece, load, mount, type Options, type Piece } from 'ascii.rest';
+
+    // Uncertain: a rate's past, the 80% range for what comes next, then what
+    // really happened. A new random rate every round, so about 1 in 5 misses.
+    const likelyRange: Piece = {
+        meta: {
+            name: 'likely range',
+            category: 'data',
+            note: 'a rate walking through the range it was likely to stay in',
+            cols: 58,
+            rows: 21,
+            fps: 15,
+        },
+        default: () => {
+            const today = 14;
+            const end = 49;
+            const middle = 10;
+            const reach = (x: number) => 1.28 * Math.sqrt(x - today);
+            const step = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+            let round = -1;
+            let rate: number[] = [];
+            return (t) => {
+                if (round !== Math.floor(t / 5)) {
+                    round = Math.floor(t / 5);
+                    rate = [];
+                    rate[today] = middle;
+                    for (let x = today; x > 0; x--) rate[x - 1] = rate[x] + step();
+                    for (let x = today; x < end; x++) rate[x + 1] = rate[x] + step();
+                }
+                const grid = Array.from({ length: 21 }, () => Array<string>(58).fill(' '));
+                const row = (x: number) => Math.min(20, Math.max(0, Math.round(rate[x])));
+                for (let x = today + 1; x <= end; x++) {
+                    for (let y = 0; y < 21; y++) if (Math.abs(y - middle) <= reach(x)) grid[y][x] = '░';
+                }
+                for (let y = 0; y < 21; y++) grid[y][today] = '┊';
+                const now = Math.min(end, today + Math.floor((t % 5) * 10));
+                for (let x = 0; x < now; x++) {
+                    const from = row(x);
+                    const to = row(x + 1);
+                    for (let y = Math.min(from, to) + 1; y < Math.max(from, to); y++) grid[y][x] = '│';
+                    grid[to][x] = to > from ? '╰' : '╭';
+                    grid[from][x] = to === from ? '─' : to > from ? '╮' : '╯';
+                }
+                grid[row(now)][now] = '●';
+                if (now === end) {
+                    const outcome = Math.abs(rate[end] - middle) <= reach(end) ? 'held' : 'missed';
+                    grid[row(end)].splice(end + 2, outcome.length, ...outcome);
+                }
+                return grid.map((line) => line.join('')).join('\n');
+            };
+        },
+    };
 
     // Small pieces that take over the landscape while a project link is hovered.
-    const projectScenes: Record<string, { piece: PieceName; options?: Options }> = {
-        tikum: { piece: 'radar', options: { range: 5, unit: 'km' } },
-        'serene-tv': { piece: 'tv-static' },
+    const projectScenes: Record<string, { source: () => Piece | Promise<Piece>; options?: Options }> = {
+        tikum: { source: load.radar, options: { range: 5, unit: 'km' } },
+        'serene-tv': { source: load['tv-static'] },
+        uncertain: { source: () => likelyRange },
     };
 
     const scene = document.querySelector('ascii-art.landscape-live');
@@ -229,9 +281,9 @@ const still = alpineDawn()(0);
         hoverCanvas = undefined;
     }
 
-    async function showProjectScene({ piece, options }: { piece: PieceName; options?: Options }) {
+    async function showProjectScene({ source, options }: (typeof projectScenes)[string]) {
         const request = ++hoverRequest;
-        const loaded = await load[piece]();
+        const loaded = await source();
         if (request !== hoverRequest) return;
         capturePreviousFrame();
         removeHoverCanvas();
@@ -254,7 +306,7 @@ const still = alpineDawn()(0);
         if (previousFrame) paintPixels(previousFrame, { speed: 2 });
     }
 
-    // Landscape Colorizer: the scene stops as a black-and-white photo, then
+    // Unsepia: the scene stops as a black-and-white photo, then
     // the live colors spread back over it.
     function colorizeLandscape() {
         capturePreviousFrame();
