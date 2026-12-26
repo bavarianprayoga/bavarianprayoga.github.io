@@ -44,12 +44,13 @@ The preview server serves the built static site; rebuild after changing sources.
   `ascii.rest` source link, rather than duplicating the name elsewhere.
   During Shuffle it displays the current scene name with a Shuffle suffix.
 - Hovering a project link with a mouse takes over the landscape: Tikum shows a
-  radar, Serene TV a TV set tuning in, Uncertain a rate walking through its likely
-  range, and Unsepia turns the scene black-and-white before its colors spread back
-  from the text side. The first three use the same pixel dissolve at double speed,
-  and the covered scene rests until the mouse leaves. Touch, freeze and reduced
-  motion skip all four. The pieces are set in `projectScenes` in
-  `AsciiLandscape.astro`. Uncertain's is drawn there too, as the library has none.
+  radar, Serene TV a TV set tuning in, Skefits a top finding its bottoms and
+  shoes, Uncertain a rate walking through its likely range, and Unsepia turns the
+  scene black-and-white before its colors spread back from the text side. The
+  first four use the same pixel dissolve at double speed, and the covered scene
+  rests until the mouse leaves. Touch, freeze and reduced motion skip all five.
+  The pieces are set in `projectScenes` in `AsciiLandscape.astro`. Those for
+  Skefits and Uncertain are drawn there too, as the library has none.
 - Desktop uses one independently scrolling, 35vw reading pane; narrow screens
   use normal page scrolling. Scrollbar tracks are hidden without disabling
   scrolling. A separate black backdrop stays translucent (70% on desktop),

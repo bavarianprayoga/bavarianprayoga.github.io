@@ -68,10 +68,136 @@ const still = alpineDawn()(0);
         },
     };
 
+    // Skefits: a top is picked, then bottoms and shoes flick past until one
+    // of each stays. A new outfit every round.
+    const outfit: Piece = {
+        meta: {
+            name: 'outfit',
+            category: 'data',
+            note: 'a top finding the bottoms and shoes that go with it',
+            cols: 26,
+            rows: 25,
+            fps: 15,
+        },
+        default: () => {
+            const tops = [
+                [
+                    '     ╭────╮    ╭────╮     ',
+                    ' ╭───╯    ╰────╯    ╰───╮ ',
+                    ' │                      │ ',
+                    ' │   ┬──────────────┬   │ ',
+                    ' ╰───┤              ├───╯ ',
+                    '     ├──────────────┤     ',
+                    '     │              │     ',
+                    '     ├──────────────┤     ',
+                    '     ╰──────────────╯     ',
+                ],
+                [
+                    '     ╭─────┬──┬─────╮     ',
+                    ' ╭───╯     ╰┬┬╯     ╰───╮ ',
+                    ' │   ╷      │•      ╷   │ ',
+                    ' │   │      │  ┌──┐ │   │ ',
+                    ' │   │      │• └──┘ │   │ ',
+                    ' │   │      │       │   │ ',
+                    ' │   │      │•      │   │ ',
+                    ' ╰───┤      │       ├───╯ ',
+                    '     ╰──────┴───────╯     ',
+                ],
+                [
+                    '     ╭───╭──────╮───╮     ',
+                    ' ╭───╯   ╰─┬──┬─╯   ╰───╮ ',
+                    ' │░░░╷░░░░░│░░│░░░░░╷░░░│ ',
+                    ' │░░░│░░░░░╵░░╵░░░░░│░░░│ ',
+                    ' │░░░│░░░░░░░░░░░░░░│░░░│ ',
+                    ' │░░░│░░╭────────╮░░│░░░│ ',
+                    ' ├───┤░╭╯        ╰╮░├───┤ ',
+                    ' ╰───┤░╰──────────╯░├───╯ ',
+                    '     ╰──────────────╯     ',
+                ],
+            ];
+            const bottoms = [
+                [
+                    '     ╭──────┬┬──────╮     ',
+                    '     ├──────┼┼──────┤     ',
+                    '     │ ╰─╯  ││  ╰─╯ │     ',
+                    '     │      ╭╮      │     ',
+                    '     │      ││      │     ',
+                    '     │      ││      │     ',
+                    '     │      ││      │     ',
+                    '     │      ││      │     ',
+                    '     │      ││      │     ',
+                    '     ╰──────╯╰──────╯     ',
+                ],
+                [
+                    '     ╭──────────────╮     ',
+                    '     ├──────────────┤     ',
+                    '    ╭╯  │   ││   │  ╰╮    ',
+                    '    │   │   ││   │   │    ',
+                    '   ╭╯   │   ││   │   ╰╮   ',
+                    '   │    │   ││   │    │   ',
+                    '   │    │   ││   │    │   ',
+                    '  ╭╯    │   ││   │    ╰╮  ',
+                    '  │     │   ││   │     │  ',
+                    '  ╰─────┴───┴┴───┴─────╯  ',
+                ],
+                [
+                    '     ╭──────┬┬──────╮     ',
+                    '     ├──────┼┼──────┤     ',
+                    '    ╭╯░░░░░░││░░░░░░╰╮    ',
+                    '    │░░░░░░░╭╮░░░░░░░│    ',
+                    '    │░░░░░░░││░░░░░░░│    ',
+                    '    │░░░░░░░││░░░░░░░│    ',
+                    '    │░░░░░░░││░░░░░░░│    ',
+                    '    ╰───────╯╰───────╯    ',
+                    '                          ',
+                    '                          ',
+                ],
+            ];
+            const shoes = [
+                [
+                    '                          ',
+                    '     ╭──╮        ╭──╮     ',
+                    '  ╭──╯╌╌│        │╌╌╰──╮  ',
+                    '  ╰━━━━━╯        ╰━━━━━╯  ',
+                ],
+                [
+                    '     ╭──╮        ╭──╮     ',
+                    '     │░░│        │░░│     ',
+                    '  ╭──╯░░│        │░░╰──╮  ',
+                    '  ╰━━━━━╯        ╰━━━━━╯  ',
+                ],
+                [
+                    '                          ',
+                    '        ╭╮      ╭╮        ',
+                    '  ╭─────╯│      │╰─────╮  ',
+                    '  ╰━━━━━━╯      ╰━━━━━━╯  ',
+                ],
+            ];
+            const other = (index: number) => (index + 1 + Math.floor(Math.random() * 2)) % 3;
+            let round = -1;
+            let flick = -1;
+            let [top, bottom, shoe] = [2, 2, 2];
+            return (t) => {
+                if (round !== Math.floor(t / 5)) {
+                    round = Math.floor(t / 5);
+                    top = other(top);
+                }
+                const now = t % 5;
+                if (flick !== Math.floor(t * 7)) {
+                    flick = Math.floor(t * 7);
+                    if (now < 1.6) bottom = other(bottom);
+                    if (now < 2.6) shoe = other(shoe);
+                }
+                return [...tops[top], '', ...bottoms[bottom], '', ...shoes[shoe]].join('\n');
+            };
+        },
+    };
+
     // Small pieces that take over the landscape while a project link is hovered.
     const projectScenes: Record<string, { source: () => Piece | Promise<Piece>; options?: Options }> = {
         tikum: { source: load.radar, options: { range: 5, unit: 'km' } },
         'serene-tv': { source: load['tv-static'] },
+        skefits: { source: () => outfit },
         uncertain: { source: () => likelyRange },
     };
 
