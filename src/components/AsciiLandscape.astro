@@ -230,6 +230,11 @@ const still = alpineDawn()(0);
     // Characters knocked out of their cells, by cell index. Units are cells.
     const scatter = document.querySelector<HTMLCanvasElement>('.landscape-scatter');
     const scattered = new Map<number, { x: number; y: number; vx: number; vy: number; healAt: number }>();
+    // Six corners per character, each with its cell index and offset.
+    const scatterCorners = new Float32Array(200 * 100 * 6 * 3);
+    let scatterGpu: ReturnType<typeof startScatter> | undefined;
+    let scatterLayers: (HTMLCanvasElement | undefined)[] = [];
+    let scatterLayersTime = 0;
     let pointer: { x: number; y: number } | undefined;
     let scatterTime = 0;
 
@@ -471,6 +476,77 @@ const still = alpineDawn()(0);
         link.addEventListener('pointerleave', hideProjectScene);
     });
 
+    // A hard shake loosens thousands of characters, so the GPU moves them all in
+    // three draws: the picture behind each landing spot, the empty home cells,
+    // then the characters. MAX blending lightens overlaps, so characters don't
+    // cut into each other.
+    function startScatter(canvas: HTMLCanvasElement) {
+        // Without a real GPU this would drag the page down, so skip the effect.
+        const gl = canvas.getContext('webgl2', { antialias: false, failIfMajorPerformanceCaveat: true });
+        if (!gl) return null;
+        const program = gl.createProgram();
+        const shaders = [
+            [gl.VERTEX_SHADER, `#version 300 es
+                layout(location = 0) in vec3 character; // cell index, offset in cells
+                uniform vec2 size;
+                uniform int pass;
+                out vec2 spot;
+                void main() {
+                    float cell = size.x / 200.0;
+                    int id = gl_VertexID % 6; // two triangles
+                    vec2 corner = vec2(id == 1 || id == 2 || id == 4, id == 2 || id == 4 || id == 5);
+                    vec2 home = floor((vec2(mod(character.x, 200.0), floor(character.x / 200.0)) + corner) * cell + 0.5);
+                    vec2 landed = home + floor(character.yz * cell + 0.5);
+                    vec2 position = (pass == 1 ? home : landed) / size;
+                    spot = pass == 0 ? position : home / size;
+                    gl_Position = vec4(position.x * 2.0 - 1.0, 1.0 - position.y * 2.0, 0.0, 1.0);
+                }`],
+            [gl.FRAGMENT_SHADER, `#version 300 es
+                precision highp float;
+                precision highp int;
+                uniform sampler2D scene;
+                uniform sampler2D outgoing;
+                uniform vec3 ground;
+                uniform int pass;
+                in vec2 spot;
+                out vec4 color;
+                void main() {
+                    vec4 above = texture(outgoing, spot);
+                    vec3 picture = mix(texture(scene, spot).rgb, above.rgb, above.a);
+                    color = vec4(pass == 1 ? ground : picture, 1.0);
+                }`],
+        ] as const;
+        for (const [type, source] of shaders) {
+            const shader = gl.createShader(type)!;
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            gl.attachShader(program, shader);
+        }
+        gl.linkProgram(program);
+        gl.useProgram(program);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        for (const unit of [0, 1]) {
+            gl.activeTexture(gl.TEXTURE0 + unit);
+            gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        }
+        gl.uniform1i(gl.getUniformLocation(program, 'outgoing'), 1);
+        // Canvases are stored premultiplied, so this uploads them unconverted.
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.enable(gl.BLEND);
+        return {
+            gl,
+            size: gl.getUniformLocation(program, 'size'),
+            ground: gl.getUniformLocation(program, 'ground'),
+            pass: gl.getUniformLocation(program, 'pass'),
+        };
+    }
+
     // The cursor flings the characters along its path. They rest where they
     // land, then each springs back to its own cell.
     function scatterCharacters(event: PointerEvent) {
@@ -478,6 +554,8 @@ const still = alpineDawn()(0);
             pointer = undefined;
             return;
         }
+        if (scatterGpu === undefined) scatterGpu = startScatter(scatter);
+        if (!scatterGpu) return;
         const columns = 200;
         const rows = 100;
         const radius = 3.5;
@@ -524,11 +602,12 @@ const still = alpineDawn()(0);
     }
 
     function paintScatter() {
-        const context = scatter?.getContext('2d');
-        if (!scatter || !context) return;
+        if (!scatter || !scatterGpu) return;
+        const { gl, ...uniforms } = scatterGpu;
         const now = performance.now();
         const seconds = Math.min(0.05, (now - scatterTime) / 1000);
         scatterTime = now;
+        let length = 0;
         for (const [index, character] of scattered) {
             const healing = now > character.healAt;
             const pull = healing ? 12 : 0;
@@ -536,49 +615,50 @@ const still = alpineDawn()(0);
             character.vy -= (pull * character.y + 7 * character.vy) * seconds;
             character.x += character.vx * seconds;
             character.y += character.vy * seconds;
-            if (healing && Math.hypot(character.x, character.y) < 0.04) scattered.delete(index);
+            if (healing && Math.hypot(character.x, character.y) < 0.04) {
+                scattered.delete(index);
+                continue;
+            }
+            for (let corner = 0; corner < 6; corner++) {
+                scatterCorners[length++] = index;
+                scatterCorners[length++] = character.x;
+                scatterCorners[length++] = character.y;
+            }
         }
 
+        gl.clear(gl.COLOR_BUFFER_BIT);
         // Copy from the picture on screen, so moved characters stay animated and
         // land exactly on the live scene.
         const source = hoverCanvas ?? frozenFrame ?? scene?.querySelector('canvas');
-        if (source?.width) {
+        if (source?.width && length) {
             if (scatter.width !== source.width || scatter.height !== source.height) {
                 scatter.width = source.width;
                 scatter.height = source.height;
+                gl.viewport(0, 0, scatter.width, scatter.height);
             }
-            const layers = previousFrame ? [source, previousFrame] : [source];
-            // Leave a scene change uncovered around the marks, so its fades show.
-            if (previousFrame) context.clearRect(0, 0, scatter.width, scatter.height);
-            else context.drawImage(source, 0, 0);
-            const size = source.width / 200;
-            const cells = Array.from(scattered, ([index, { x, y }]) => {
-                const column = index % 200;
-                const row = Math.floor(index / 200);
-                const left = Math.round(column * size);
-                const top = Math.round(row * size);
-                return {
-                    left,
-                    top,
-                    width: Math.round((column + 1) * size) - left,
-                    height: Math.round((row + 1) * size) - top,
-                    x: left + Math.round(x * size),
-                    y: top + Math.round(y * size),
-                };
-            });
-            context.fillStyle = ground;
-            for (const { left, top, width, height } of cells) context.fillRect(left, top, width, height);
-            // Every scene is light ink on a dark ground, so lightening overlaps
-            // characters without their boxes cutting into each other. During a
-            // scene change the outgoing frame's dark tiles must cover instead.
-            context.globalCompositeOperation = previousFrame ? 'source-over' : 'lighten';
-            for (const { left, top, width, height, x, y } of cells) {
-                for (const layer of layers) context.drawImage(layer, left, top, width, height, x, y, width, height);
+            // Scenes redraw at most 15 times a second; only a dissolve needs
+            // a fresh copy every frame.
+            const layers = [source, previousFrame];
+            if (previousFrame || now - scatterLayersTime > 60 || layers.some((layer, unit) => layer !== scatterLayers[unit])) {
+                layers.forEach((layer, unit) => {
+                    gl.activeTexture(gl.TEXTURE0 + unit);
+                    if (layer) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer);
+                    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+                });
+                scatterLayers = layers;
+                scatterLayersTime = now;
             }
-            context.globalCompositeOperation = 'source-over';
+            const color = parseInt(ground.slice(1), 16);
+            gl.uniform3f(uniforms.ground, (color >> 16) / 255, (color >> 8 & 255) / 255, (color & 255) / 255);
+            gl.uniform2f(uniforms.size, scatter.width, scatter.height);
+            gl.bufferData(gl.ARRAY_BUFFER, scatterCorners.subarray(0, length), gl.DYNAMIC_DRAW);
+            for (const pass of [0, 1, 2]) {
+                gl.uniform1i(uniforms.pass, pass);
+                gl.blendEquation(pass === 2 ? gl.MAX : gl.FUNC_ADD);
+                gl.drawArrays(gl.TRIANGLES, 0, length / 3);
+            }
         }
         if (scattered.size) requestAnimationFrame(paintScatter);
-        else context.clearRect(0, 0, scatter.width, scatter.height);
     }
 
     window.addEventListener('pointermove', scatterCharacters);
