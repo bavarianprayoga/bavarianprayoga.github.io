@@ -442,8 +442,8 @@ const still = alpineDawn()(0);
         if (previousFrame) paintPixels(previousFrame, { speed: 2 });
     }
 
-    // Unsepia: the scene stops as a black-and-white photo, then
-    // the live colors spread back over it.
+    // Unsepia: the scene stops as a photo, its colors drain toward the text in a
+    // soft-edged sweep, then the live colors spread back over it.
     function colorizeLandscape() {
         // Coming from another project, its scene is still dissolving. Fade that
         // out on top, so the photo shows the landscape and not the dissolve.
@@ -451,13 +451,37 @@ const still = alpineDawn()(0);
         previousFrame = undefined;
         capturePreviousFrame();
         if (outgoing) outgoing.animate({ opacity: [1, 0] }, 200).onfinish = () => outgoing.remove();
-        const context = previousFrame?.getContext('2d');
-        if (!previousFrame || !context) return;
+        const photo = previousFrame;
+        const context = photo?.getContext('2d');
+        if (!photo || !context) return;
+        const { width, height } = photo;
+        const softness = width * 0.5;
+        let edge = width;
+        let started: number | undefined;
         context.globalCompositeOperation = 'saturation';
-        context.fillRect(0, 0, previousFrame.width, previousFrame.height);
-        context.globalCompositeOperation = 'source-over';
-        previousFrame.animate({ opacity: [0, 1] }, 200);
-        paintPixels(previousFrame, { flood: true });
+
+        const drain = () => {
+            if (previousFrame !== photo) return;
+            const now = performance.now();
+            started ??= now;
+            const progress = Math.min(1, (now - started) / 1100);
+            const drained = edge + softness;
+            edge = width - progress * (width + softness);
+            const gradient = context.createLinearGradient(edge, 0, edge + softness, 0);
+            gradient.addColorStop(0, 'transparent');
+            gradient.addColorStop(1, '#000');
+            context.fillStyle = gradient;
+            // Everything past the last frame's edge is already gray.
+            context.fillRect(edge, 0, drained - edge, height);
+            if (progress < 1) {
+                paintFrame = requestAnimationFrame(drain);
+                return;
+            }
+            context.globalCompositeOperation = 'source-over';
+            paintPixels(photo, { flood: true });
+        };
+
+        paintFrame = requestAnimationFrame(drain);
     }
 
     document.querySelectorAll<HTMLElement>('[data-landscape]').forEach((link) => {
