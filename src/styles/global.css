@@ -48,7 +48,7 @@
     body, a, button,
     .eyebrow, .landscape-credit,
     .scene-select select, .scene-select option, .scene-select optgroup,
-    .scene-feedback, .ascii-decoration, .portrait figcaption {
+    .scene-feedback, .ascii-decoration, .projects time, .portrait figcaption {
         transition: color 650ms ease-in-out, text-decoration-color 650ms ease-in-out;
     }
 }
@@ -495,8 +495,17 @@ ascii-art > pre, .ascii-decoration {
 }
 
 .projects dt {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
     margin-bottom: 0.5rem;
     font-weight: 500;
+}
+
+.projects time {
+    color: var(--muted-color);
+    font-size: 0.8125rem;
+    font-weight: 400;
 }
 
 .projects dd + dt {
