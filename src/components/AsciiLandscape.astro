@@ -443,7 +443,12 @@ const still = alpineDawn()(0);
     // Unsepia: the scene stops as a black-and-white photo, then
     // the live colors spread back over it.
     function colorizeLandscape() {
+        // Coming from another project, its scene is still dissolving. Fade that
+        // out on top, so the photo shows the landscape and not the dissolve.
+        const outgoing = previousFrame;
+        previousFrame = undefined;
         capturePreviousFrame();
+        if (outgoing) outgoing.animate({ opacity: [1, 0] }, 200).onfinish = () => outgoing.remove();
         const context = previousFrame?.getContext('2d');
         if (!previousFrame || !context) return;
         context.globalCompositeOperation = 'saturation';
@@ -543,7 +548,9 @@ const still = alpineDawn()(0);
                 scatter.height = source.height;
             }
             const layers = previousFrame ? [source, previousFrame] : [source];
-            for (const layer of layers) context.drawImage(layer, 0, 0);
+            // Leave a scene change uncovered around the marks, so its fades show.
+            if (previousFrame) context.clearRect(0, 0, scatter.width, scatter.height);
+            else context.drawImage(source, 0, 0);
             const size = source.width / 200;
             const cells = Array.from(scattered, ([index, { x, y }]) => {
                 const column = index % 200;
