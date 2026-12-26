@@ -173,7 +173,8 @@
 
 .landscape-frozen,
 .landscape-hover,
-.landscape-previous {
+.landscape-previous,
+.landscape-scatter {
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -185,6 +186,10 @@
 /* The pixel mask must stay above a frozen frame during scene changes. */
 .landscape-previous {
     z-index: 2;
+}
+
+.landscape-scatter {
+    z-index: 3;
 }
 
 /* Backdrop only: content is fully opaque and remains selectable. */

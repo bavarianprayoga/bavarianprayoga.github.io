@@ -11,6 +11,7 @@ const still = alpineDawn()(0);
     <div class="landscape-stage">
         <pre class="landscape-still">{still}</pre>
         <Ascii piece="alpine-dawn" fps={12} class="landscape-live" />
+        <canvas class="landscape-scatter"></canvas>
     </div>
 </div>
 
@@ -224,6 +225,13 @@ const still = alpineDawn()(0);
     let stopHover: (() => void) | undefined;
     let hoverTimer: number | undefined;
     let hoverRequest = 0;
+    let ground = '#090c18';
+
+    // Characters knocked out of their cells, by cell index. Units are cells.
+    const scatter = document.querySelector<HTMLCanvasElement>('.landscape-scatter');
+    const scattered = new Map<number, { x: number; y: number; vx: number; vy: number; healAt: number }>();
+    let pointer: { x: number; y: number } | undefined;
+    let scatterTime = 0;
 
     function clearPreviousFrame() {
         if (paintFrame !== undefined) cancelAnimationFrame(paintFrame);
@@ -458,6 +466,118 @@ const still = alpineDawn()(0);
         link.addEventListener('pointerleave', hideProjectScene);
     });
 
+    // The cursor flings the characters along its path. They rest where they
+    // land, then each springs back to its own cell.
+    function scatterCharacters(event: PointerEvent) {
+        if (!scatter || event.pointerType === 'touch' || paused || reducedMotion.matches) {
+            pointer = undefined;
+            return;
+        }
+        const columns = 200;
+        const rows = 100;
+        const radius = 3.5;
+        const stage = scatter.getBoundingClientRect();
+        const to = {
+            x: (event.clientX - stage.left) * columns / stage.width,
+            y: (event.clientY - stage.top) * rows / stage.height,
+        };
+        const from = pointer ?? to;
+        pointer = to;
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const travel = Math.hypot(dx, dy);
+        if (!travel) return;
+        // Push by distance moved, so slow and fast strokes leave similar marks.
+        const push = 6 * Math.min(travel, radius * 2);
+        const now = performance.now();
+        const idle = scattered.size === 0;
+        const right = Math.min(columns - 1, Math.floor(Math.max(from.x, to.x) + radius));
+        const bottom = Math.min(rows - 1, Math.floor(Math.max(from.y, to.y) + radius));
+        for (let row = Math.max(0, Math.floor(Math.min(from.y, to.y) - radius)); row <= bottom; row++) {
+            for (let column = Math.max(0, Math.floor(Math.min(from.x, to.x) - radius)); column <= right; column++) {
+                const x = column + 0.5 - from.x;
+                const y = row + 0.5 - from.y;
+                const along = Math.min(1, Math.max(0, (x * dx + y * dy) / travel ** 2));
+                const awayX = x - along * dx;
+                const awayY = y - along * dy;
+                const distance = Math.hypot(awayX, awayY);
+                if (distance > radius) continue;
+                const speed = push * (1 - distance / radius) * (0.1 + 2 * Math.random() ** 2);
+                const angle = Math.atan2(awayY, awayX) + (Math.random() - 0.5) * 4;
+                const index = row * columns + column;
+                const character = scattered.get(index) ?? { x: 0, y: 0, vx: 0, vy: 0, healAt: 0 };
+                character.vx += speed * (Math.cos(angle) + 0.5 * dx / travel);
+                character.vy += speed * (Math.sin(angle) + 0.5 * dy / travel);
+                character.healAt = now + 500 + Math.random() * 1500;
+                scattered.set(index, character);
+            }
+        }
+        if (idle && scattered.size) {
+            scatterTime = now;
+            requestAnimationFrame(paintScatter);
+        }
+    }
+
+    function paintScatter() {
+        const context = scatter?.getContext('2d');
+        if (!scatter || !context) return;
+        const now = performance.now();
+        const seconds = Math.min(0.05, (now - scatterTime) / 1000);
+        scatterTime = now;
+        for (const [index, character] of scattered) {
+            const healing = now > character.healAt;
+            const pull = healing ? 12 : 0;
+            character.vx -= (pull * character.x + 7 * character.vx) * seconds;
+            character.vy -= (pull * character.y + 7 * character.vy) * seconds;
+            character.x += character.vx * seconds;
+            character.y += character.vy * seconds;
+            if (healing && Math.hypot(character.x, character.y) < 0.04) scattered.delete(index);
+        }
+
+        // Copy from the picture on screen, so moved characters stay animated and
+        // land exactly on the live scene.
+        const source = hoverCanvas ?? frozenFrame ?? scene?.querySelector('canvas');
+        if (source?.width) {
+            if (scatter.width !== source.width || scatter.height !== source.height) {
+                scatter.width = source.width;
+                scatter.height = source.height;
+            }
+            const layers = previousFrame ? [source, previousFrame] : [source];
+            for (const layer of layers) context.drawImage(layer, 0, 0);
+            const size = source.width / 200;
+            const cells = Array.from(scattered, ([index, { x, y }]) => {
+                const column = index % 200;
+                const row = Math.floor(index / 200);
+                const left = Math.round(column * size);
+                const top = Math.round(row * size);
+                return {
+                    left,
+                    top,
+                    width: Math.round((column + 1) * size) - left,
+                    height: Math.round((row + 1) * size) - top,
+                    x: left + Math.round(x * size),
+                    y: top + Math.round(y * size),
+                };
+            });
+            context.fillStyle = ground;
+            for (const { left, top, width, height } of cells) context.fillRect(left, top, width, height);
+            // Every scene is light ink on a dark ground, so lightening overlaps
+            // characters without their boxes cutting into each other. During a
+            // scene change the outgoing frame's dark tiles must cover instead.
+            context.globalCompositeOperation = previousFrame ? 'source-over' : 'lighten';
+            for (const { left, top, width, height, x, y } of cells) {
+                for (const layer of layers) context.drawImage(layer, left, top, width, height, x, y, width, height);
+            }
+            context.globalCompositeOperation = 'source-over';
+        }
+        if (scattered.size) requestAnimationFrame(paintScatter);
+        else context.clearRect(0, 0, scatter.width, scatter.height);
+    }
+
+    window.addEventListener('pointermove', scatterCharacters);
+    // Re-entering elsewhere must not slash across the page.
+    document.documentElement.addEventListener('pointerleave', () => pointer = undefined);
+
     // mount() paints the first frame synchronously before this notification.
     // Keep the outgoing image fully visible until that new canvas is ready.
     const renderer = new MutationObserver(() => {
@@ -542,11 +662,12 @@ const still = alpineDawn()(0);
         try {
             // Load before changing the tag: keep the current canvas if a chunk
             // fails. Only the latest choice wins when requests overlap.
-            await load[name]();
+            const { meta } = await load[name]();
             if (request !== sceneRequest) return;
             if (automatic && (rotation !== rotationRequest || paused || hoverCanvas || document.hidden || selectedScene !== 'random')) return;
             capturePreviousFrame();
             currentScene = name;
+            ground = meta.ground ?? ground;
             scene?.setAttribute('piece', name);
             updateCaption();
             if (feedback) feedback.textContent = '';
